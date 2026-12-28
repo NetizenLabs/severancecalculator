@@ -18,6 +18,36 @@
       "source": "/uae-gratuity-law-guide",
       "destination": "/blog/uae-gratuity",
       "permanent": true
+    },
+    {
+      "source": "/canada-severance-calculator",
+      "destination": "/blog/canada-severance",
+      "permanent": true
+    },
+    {
+      "source": "/how-to-calculate-severance-pay",
+      "destination": "/blog/how-much-severance",
+      "permanent": true
+    },
+    {
+      "source": "/uk-redundancy-pay-calculator",
+      "destination": "/blog/uk-redundancy",
+      "permanent": true
+    },
+    {
+      "source": "/australia-severance-calculator",
+      "destination": "/blog/australia-severance",
+      "permanent": true
+    },
+    {
+      "source": "/severance-pay-by-state",
+      "destination": "/blog/usa-severance",
+      "permanent": true
+    },
+    {
+      "source": "/severance-tax-calculator",
+      "destination": "/blog/how-much-severance",
+      "permanent": true
     }
   ],
   "headers": [

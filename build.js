@@ -96,12 +96,7 @@ function processHtmlFiles(dir) {
       "description": "${desc}",
       "url": "${fullUrl}",
       "image": "https://severancecalculator.xyz/assets/og-image.jpg",
-      "author": { "@type": "Organization", "name": "SeveranceCalculator.xyz" }${urlPath === '/' ? `,
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "5.0",
-        "reviewCount": "1"
-      }` : ''}
+      "author": { "@type": "Organization", "name": "SeveranceCalculator.xyz" }
     }
     </script>
 </head>`;
@@ -172,5 +167,7 @@ let sitemapIndexXml = `<?xml version="1.0" encoding="UTF-8"?>
   </sitemap>
 </sitemapindex>`;
 fs.writeFileSync(path.join(DIST_DIR, 'sitemap_index.xml'), sitemapIndexXml);
+// Also serve the same index at /sitemap.xml, the URL submitted to Search Console
+fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapIndexXml);
 
 console.log('Build complete! Output in /dist');
