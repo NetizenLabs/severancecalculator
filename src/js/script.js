@@ -264,16 +264,17 @@ function calculate() {
     else if (country === 'uk') {
         if (reason === 'resigned' || reason === 'fired') { eligible = false; warn = 'UK Statutory Redundancy Pay only applies to genuine redundancy.'; }
         if (years < 2) { eligible = false; warn = 'UK Statutory Redundancy Pay requires a minimum of 2 years service.'; }
-        const cap = 643;
+        const cap = 751; // GOV.UK: redundancies on/after 6 Apr 2026 (was £719)
         const ws = Math.min((salary * 12) / 52, cap);
+        const countedYears = Math.min(Math.floor(years), 20);
         let tw = 0;
-        for (let y = 1; y <= Math.floor(years); y++) {
-            const ca = age - Math.floor(years) + y;
+        for (let i = 0; i < countedYears; i++) {
+            const ca = age - i; // count back from redundancy date, max 20 years
             if (ca < 22) tw += 0.5; else if (ca <= 40) tw += 1; else tw += 1.5;
         }
         amount = ws * tw;
         breakdown = [{ l: 'Weekly Pay (Capped)', v: fmt(ws, 'uk') }, { l: 'Redundancy Weeks', v: tw.toFixed(1) + ' wks' }];
-        law = '<strong>UK Employment Rights Act 1996:</strong> Calculated based on age multipliers (0.5x, 1x, 1.5x) and tenure.';
+        law = '<strong>UK statutory redundancy pay:</strong> age multipliers (0.5x under 22, 1x 22–40, 1.5x 41+), service capped at 20 years, a week\'s pay capped at £751 for redundancies on or after 6 April 2026 (GOV.UK). Maximum £22,530.';
         sub = 'UK Statutory Redundancy Pay';
     }
     else if (country === 'uae') {
@@ -289,11 +290,29 @@ function calculate() {
         sub = 'UAE End-of-Service Gratuity';
     }
     else if (country === 'india') {
-        if (years < 5) { eligible = false; warn = 'Minimum 5 years service required for Indian gratuity.'; }
-        amount = Math.min((15 / 26) * salary * years, 2000000);
-        breakdown = [{ l: 'Formula', v: '(15/26) x salary x yrs' }, { l: 'Max Cap', v: '₹20,00,000' }];
-        law = '<strong>Payment of Gratuity Act 1972:</strong> (15 x Monthly Salary x Years) / 26.';
-        sub = 'India Gratuity Act Estimate';
+        const modeEl = document.getElementById('india-mode');
+        const indiaMode = modeEl ? modeEl.value : 'gratuity';
+        if (indiaMode === 'retrenchment') {
+            // Industrial Relations Code 2020 s.70: 15 days' average pay per completed
+            // year (part > 6 months counts), 1+ year service, plus 1 month notice/wages in lieu.
+            if (years < 1) { eligible = false; warn = 'Retrenchment compensation requires at least 1 year of continuous service.'; }
+            const counted = Math.floor(years) + ((years - Math.floor(years)) * 12 > 6 ? 1 : 0);
+            amount = (salary / 2) * counted; // 15 days shown as half a month's average pay
+            breakdown = [
+                { l: 'Counted Years', v: counted + ' yrs' },
+                { l: '15 Days Average Pay / Year', v: fmt(salary / 2, 'india') },
+                { l: 'Notice Pay (if no notice given)', v: fmt(salary, 'india') + ' extra' }
+            ];
+            law = '<strong>Industrial Relations Code 2020, s.70:</strong> retrenchment compensation = 15 days\' average pay per completed year of continuous service (part over 6 months counts), plus one month\'s notice or wages in lieu (shown separately above, not included in the total). This is separate from gratuity.';
+            sub = 'India Retrenchment (Severance) Compensation';
+        } else {
+            if (years < 5) { eligible = false; warn = 'Minimum 5 years service required for Indian gratuity (exceptions: death/disablement, fixed-term pro-rata).'; }
+            const counted = Math.floor(years) + ((years - Math.floor(years)) * 12 > 6 ? 1 : 0);
+            amount = Math.min((15 / 26) * salary * counted, 2000000);
+            breakdown = [{ l: 'Formula', v: '(15/26) x Basic+DA x yrs' }, { l: 'Counted Years', v: counted + ' yrs' }, { l: 'Max Cap', v: '₹20,00,000' }];
+            law = '<strong>Code on Social Security 2020, s.53:</strong> gratuity = (15 x last Basic+DA x years) / 26, capped at ₹20 lakh. Gratuity is separate from retrenchment (severance) compensation.';
+            sub = 'India Gratuity Estimate';
+        }
     }
     else if (country === 'qatar') {
         amount = (salary / 30) * 21 * years;
@@ -359,8 +378,12 @@ function calculate() {
         sub = 'Canada Common Law Estimate';
     }
     else if (country === 'pakistan') {
-        amount = salary * years;
-        law = '<strong>Pakistan Labor Laws:</strong> 30 days wages for every completed year of service.';
+        if (years < 1) { eligible = false; warn = 'Pakistan gratuity generally requires at least 1 year of service.'; }
+        if (reason === 'fired') { eligible = false; warn = 'Gratuity is not payable on dismissal for proven misconduct (Standing Order 12(6)); a proper inquiry is required.'; }
+        const counted = Math.floor(years) + ((years - Math.floor(years)) * 12 > 6 ? 1 : 0);
+        amount = salary * counted;
+        breakdown = [{ l: 'Counted Years', v: counted + ' yrs' }, { l: 'Per Year', v: '30 days\' wages' }];
+        law = '<strong>Pakistan Standing Orders:</strong> 30 days\' wages (last drawn) for every completed year, part over 6 months counts as a year. Rules are provincial and vary by province/establishment size — check your provincial labour department.';
         sub = 'Pakistan Gratuity Estimate';
     }
     else if (country === 'philippines') {
@@ -416,9 +439,16 @@ function calculate() {
         sub = 'Hong Kong Severance/Long Service';
     }
     else if (country === 'malaysia') {
+        if (years < 1) { eligible = false; warn = 'Malaysia termination benefits require at least 12 months of continuous service.'; }
         let days = years < 2 ? 10 : (years < 5 ? 15 : 20);
-        amount = (salary / 26) * days * years;
-        law = '<strong>Malaysia Employment Act:</strong> 10, 15, or 20 days per year depending on tenure.';
+        const dayWage = (salary * 12) / 365; // JTKSM: 12 months' wages / 365
+        amount = dayWage * days * years;
+        breakdown = [
+            { l: 'Day\'s Wages', v: 'RM ' + dayWage.toFixed(2) },
+            { l: 'Rate', v: days + ' days / year' },
+            { l: 'Exact Amount', v: 'RM ' + amount.toFixed(2) }
+        ];
+        law = '<strong>Employment (Termination and Lay-Off Benefits) Regulations 1980, reg. 6:</strong> 10 days\' wages per year (under 2 years), 15 (2 to under 5), 20 (5+), after 12 months\' service; part-years pro-rata. Peninsular Malaysia + Labuan; scope limits apply (see guide).';
         sub = 'Malaysia Termination Benefits';
     }
     else if (country === 'bahrain') {
